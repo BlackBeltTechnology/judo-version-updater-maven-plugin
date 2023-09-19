@@ -1,5 +1,8 @@
 package hu.blackbelt.judo.maven.plugin.mojos;
 
+import org.apache.maven.artifact.versioning.ArtifactVersion;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -11,11 +14,19 @@ import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.repository.RepositorySystem;
 import org.apache.maven.wagon.Wagon;
 import org.codehaus.mojo.versions.api.Property;
+import org.codehaus.mojo.versions.api.PropertyVersions;
+import org.codehaus.mojo.versions.api.Segment;
 import org.codehaus.mojo.versions.api.VersionsHelper;
+import org.codehaus.mojo.versions.ordering.InvalidSegmentException;
 
 import javax.inject.Inject;
 import java.io.File;
 import java.util.Map;
+import java.util.Optional;
+
+import static java.util.Optional.empty;
+import static java.util.Optional.of;
+import static org.codehaus.mojo.versions.api.Segment.*;
 
 @Mojo(
         name = "update-judo-versions",
@@ -109,12 +120,48 @@ public class GetLatestVersionsMojo extends AbstractVersionUpdateMojo {
         property.setName("judo-version");
         property.setDependencies(new Dependency[]{ dependency });
 
-        environment.getHelper()
+        Map<Property, PropertyVersions> ret = environment.getHelper()
                 .getVersionPropertiesMap(VersionsHelper.VersionPropertiesMapRequest.builder()
                         .withMavenProject(project)
                         .withPropertyDefinitions(new Property[]{ property })
+                        .withAutoLinkItems(true)
+                        .withIncludeParent(true)
                         .build());
 
-        getLog().info("Judo versions artifact version: " + System.getProperty("judo-version"));
+
+        Optional<Segment> unchangedSegment = allowMajorUpdates && allowMinorUpdates && allowIncrementalUpdates
+                ? empty()
+                : allowMinorUpdates && allowIncrementalUpdates
+                ? of(MAJOR)
+                : allowIncrementalUpdates ? of(MINOR) : of(INCREMENTAL);
+
+        for (Property prop1 : ret.keySet()) {
+            //for (ArtifactVersion artifactVersion : ret.get(prop1).getVersions(false)) {
+            //    getLog().info("Version: " + prop1.getName() + " - " + artifactVersion);
+            //}
+
+            //final String currentVersion = project.getProperties().getProperty(property.getName());
+
+
+            if (prop1.getName().equals("judo-version")) {
+                try {
+                    ArtifactVersion winner =  ret.get(prop1).getNewestVersion(
+                            "",
+                            property,
+                            false,
+                            this.reactorProjects,
+                            environment.getHelper(),
+                            false,
+                            unchangedSegment);
+
+                    getLog().info("- WINNER: " + winner.toString());
+                } catch (InvalidSegmentException | InvalidVersionSpecificationException e) {
+                    throw new MojoExecutionException("Could not get version", e);
+                }
+                // getLog().info("Version: " + prop1.getName() + " - " + ret.get(prop1).getNewestVersion(VersionRange.createFromVersion("[0,9999]"), false));
+
+            }
+        }
+
     }
 }

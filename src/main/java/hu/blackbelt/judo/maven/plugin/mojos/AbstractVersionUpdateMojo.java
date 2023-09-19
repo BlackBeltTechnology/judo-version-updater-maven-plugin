@@ -40,8 +40,38 @@ public abstract class AbstractVersionUpdateMojo extends AbstractMojo {
     private MojoExecution mojoExecution;
 
 
+    @Parameter(defaultValue = "${reactorProjects}", required = true, readonly = true)
+    protected List<MavenProject> reactorProjects;
+
     @Parameter(name = "updateChannel", defaultValue = "develop", property = "judo-version-update-channel", required = false)
     String updateChannel;
+
+
+    /**
+     * Whether to allow the major version number to be changed.
+     *
+     */
+    @Parameter(property = "allowMajorUpdates", defaultValue = "true")
+    protected boolean allowMajorUpdates;
+
+    /**
+     * <p>Whether to allow the minor version number to be changed.</p>
+     *
+     * <p><b>Note: {@code false} also implies {@linkplain #allowMajorUpdates} {@code false}</b></p>
+     *
+     */
+    @Parameter(property = "allowMinorUpdates", defaultValue = "true")
+    protected boolean allowMinorUpdates;
+
+    /**
+     * <p>Whether to allow the incremental version number to be changed.</p>
+     *
+     * <p><b>Note: {@code false} also implies {@linkplain #allowMajorUpdates}
+     * and {@linkplain #allowMinorUpdates} {@code false}</b></p>
+     *
+     */
+    @Parameter(property = "allowIncrementalUpdates", defaultValue = "true")
+    protected boolean allowIncrementalUpdates;
 
     /**
      * <p>Allows specifying ignored versions directly

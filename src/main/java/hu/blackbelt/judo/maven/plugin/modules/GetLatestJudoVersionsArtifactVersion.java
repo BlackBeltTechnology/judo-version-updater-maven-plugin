@@ -1,10 +1,30 @@
 package hu.blackbelt.judo.maven.plugin.modules;
 
+import com.google.common.collect.ImmutableSet;
 import hu.blackbelt.judo.maven.plugin.api.Log;
 import lombok.Builder;
 import lombok.NonNull;
+import org.apache.maven.artifact.Artifact;
+import org.apache.maven.artifact.DefaultArtifact;
+import org.apache.maven.artifact.versioning.ArtifactVersion;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
+import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.project.MavenProject;
+import org.codehaus.mojo.versions.api.*;
+import org.codehaus.mojo.versions.ordering.InvalidSegmentException;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+
+import static java.util.Optional.empty;
+import static java.util.Optional.of;
+import static org.codehaus.mojo.versions.api.Segment.*;
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
 @Builder
@@ -14,44 +34,41 @@ public class GetLatestJudoVersionsArtifactVersion {
     @NonNull final Log log;
 
     @Builder.Default
+    boolean allowMajorUpdates = true;
+
+    @Builder.Default
+    boolean allowMinorUpdates = true;
+
+    @Builder.Default
+    boolean allowIncrementalUpdates = true;
+
+    @Builder.Default
     final String channel = "develop";
 
-    public void execute() throws MojoExecutionException {
-/*
-        Dependency judoVersionsArtifact = new Dependency();
-        judoVersionsArtifact.setArtifactId("judo-versions");
-        judoVersionsArtifact.setGroupId("hu.blackbelt.judo");
- */
-        /*
-                                        <allowMajorUpdates>true</allowMajorUpdates>
-                                <allowMinorUpdates>true</allowMinorUpdates>
-                                <allowIncrementalUpdates>true</allowIncrementalUpdates>
-                                <generateBackupPoms>false</generateBackupPoms>
+    @Builder.Default
+    final String currentVersion = "0";
 
-                                <rulesUri>https://nexus.judo.technology/repository/judo-versions/version-ruleset-${judo-channel}.xml</rulesUri>
-                                <includes>
-                                    <include>hu.blackbelt.judo:judo-versions</include>
-                                </includes>
 
-         */
+    public Optional<ArtifactVersion> getLatestJudoVersion() throws MojoExecutionException {
+        Dependency dependency = new Dependency();
+        dependency.setGroupId("hu.blackbelt.judo");
+        dependency.setArtifactId("judo-versions");
 
-        executeMojo(
-                environment.getMavenVersionsPlugin(),
-                goal("set-properties"),
-                configuration(
-                        element("properties",
-                                element("property",
-                                        element("name", "judo-version"),
-                                        element("dependencies",
-                                                element("dependency",
-                                                    element("groupId", "hu.blackbelt.judo"),
-                                                    element("artifactId", "judo-versions")
-                                                )
-                                        )
-                                )
-                        )
-                ),
-                environment.getExecutionEnvironment()
-        );
+        Optional<Segment> unchangedSegment = allowMajorUpdates && allowMinorUpdates && allowIncrementalUpdates
+                ? empty()
+                : allowMinorUpdates && allowIncrementalUpdates
+                ? of(MAJOR)
+                : allowIncrementalUpdates ? of(MINOR) : of(INCREMENTAL);
+
+
+        Artifact artifact = environment.getHelper().createDependencyArtifact(dependency);
+        Optional<ArtifactVersion> winner = Optional.empty();
+        try {
+            winner = environment.getHelper().lookupArtifactVersions(artifact, false)
+                    .getNewestVersion("0", unchangedSegment, false, false);
+        } catch (VersionRetrievalException | InvalidSegmentException e) {
+            throw new MojoExecutionException("Could not retrieve version: ", e);
+        }
+        return  winner;
     }
 }

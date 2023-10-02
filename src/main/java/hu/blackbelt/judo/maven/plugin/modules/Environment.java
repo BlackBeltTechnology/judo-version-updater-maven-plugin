@@ -90,6 +90,7 @@ public class Environment {
 
         if (helper == null) {
             if (Strings.isNullOrEmpty(rulesUri)) {
+                // TODO: Extternalize
                 rulesUri =  "https://nexus.judo.technology/repository/judo-versions/version-ruleset-" + updateChannel + ".xml";
             }
             helper = new DefaultVersionsHelper.Builder()

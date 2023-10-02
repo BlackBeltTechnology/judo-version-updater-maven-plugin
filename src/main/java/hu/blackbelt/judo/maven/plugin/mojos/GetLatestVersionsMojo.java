@@ -1,5 +1,6 @@
 package hu.blackbelt.judo.maven.plugin.mojos;
 
+import hu.blackbelt.judo.maven.plugin.modules.GetLatestJudoVersionsArtifactVersion;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
 import org.apache.maven.artifact.versioning.VersionRange;
@@ -13,10 +14,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.repository.RepositorySystem;
 import org.apache.maven.wagon.Wagon;
-import org.codehaus.mojo.versions.api.Property;
-import org.codehaus.mojo.versions.api.PropertyVersions;
-import org.codehaus.mojo.versions.api.Segment;
-import org.codehaus.mojo.versions.api.VersionsHelper;
+import org.codehaus.mojo.versions.api.*;
 import org.codehaus.mojo.versions.ordering.InvalidSegmentException;
 
 import javax.inject.Inject;
@@ -49,119 +47,16 @@ public class GetLatestVersionsMojo extends AbstractVersionUpdateMojo {
     public void execute() throws MojoExecutionException, MojoFailureException {
         init();
 
-        /*
-        GetLatestJudoVersionsArtifactVersion.builder()
-                .log(log)
-                .channel(updateChannel)
-                .environment(environment)
-                .build()
-                .execute();
-         */
+        ArtifactVersion judoVersion = GetLatestJudoVersionsArtifactVersion.builder()
+                    .log(log)
+                    .channel(updateChannel)
+                    .environment(environment)
+                    .allowIncrementalUpdates(allowIncrementalUpdates)
+                    .allowMajorUpdates(allowMajorUpdates)
+                    .allowMinorUpdates(allowMinorUpdates)
+                    .build()
+                    .getLatestJudoVersion().orElseThrow(() -> new MojoFailureException("Could not get JUDO version"));
 
-        /*
-        <plugin>
-            <groupId>org.codehaus.mojo</groupId>
-            <artifactId>versions-maven-plugin</artifactId>
-            <version>2.15.0</version>
-            <executions>
-                <execution>
-                    <id>update-version-properties</id>
-                    <phase>validate</phase>
-                    <goals>
-                        <goal>update-properties</goal>
-                    </goals>
-                    <configuration>
-                        <properties>
-                            <property>
-                                <name>judo-version</name>
-                                <dependencies>
-                                    <dependency>
-                                        <groupId>hu.blackbelt.judo</groupId>
-                                        <artifactId>judo-versions</artifactId>
-                                    </dependency>
-                                </dependencies>
-                            </property>
-                        </properties>
-                    </configuration>
-                </execution>
-            </executions>
-
-            <configuration>
-                <allowMajorUpdates>true</allowMajorUpdates>
-                <allowMinorUpdates>true</allowMinorUpdates>
-                <allowIncrementalUpdates>true</allowIncrementalUpdates>
-                <generateBackupPoms>false</generateBackupPoms>
-
-                <rulesUri>https://nexus.judo.technology/repository/judo-versions/version-ruleset-${judo-channel}.xml</rulesUri>
-                <includes>
-                    <include>hu.blackbelt.judo:judo-versions</include>
-                </includes>
-            </configuration>
-        </plugin>
-         */
-
-        /*
-        getHelper()
-                        .getVersionPropertiesMap(VersionsHelper.VersionPropertiesMapRequest.builder()
-                                .withMavenProject(getProject())
-                                .withPropertyDefinitions(properties)
-                                .withIncludeProperties(includeProperties)
-                                .withExcludeProperties(excludeProperties)
-                                .withAutoLinkItems(autoLinkItems)
-                                .withIncludeParent(includeParent)
-                                .build()));
-         */
-
-        Dependency dependency = new Dependency();
-        dependency.setGroupId("hu.blackbelt.judo");
-        dependency.setArtifactId("judo-versions");
-
-        Property property = new Property();
-        property.setName("judo-version");
-        property.setDependencies(new Dependency[]{ dependency });
-
-        Map<Property, PropertyVersions> ret = environment.getHelper()
-                .getVersionPropertiesMap(VersionsHelper.VersionPropertiesMapRequest.builder()
-                        .withMavenProject(project)
-                        .withPropertyDefinitions(new Property[]{ property })
-                        .withAutoLinkItems(true)
-                        .withIncludeParent(true)
-                        .build());
-
-
-        Optional<Segment> unchangedSegment = allowMajorUpdates && allowMinorUpdates && allowIncrementalUpdates
-                ? empty()
-                : allowMinorUpdates && allowIncrementalUpdates
-                ? of(MAJOR)
-                : allowIncrementalUpdates ? of(MINOR) : of(INCREMENTAL);
-
-        for (Property prop1 : ret.keySet()) {
-            //for (ArtifactVersion artifactVersion : ret.get(prop1).getVersions(false)) {
-            //    getLog().info("Version: " + prop1.getName() + " - " + artifactVersion);
-            //}
-
-            //final String currentVersion = project.getProperties().getProperty(property.getName());
-
-
-            if (prop1.getName().equals("judo-version")) {
-                try {
-                    ArtifactVersion winner =  ret.get(prop1).getNewestVersion(
-                            "",
-                            property,
-                            false,
-                            this.reactorProjects,
-                            environment.getHelper(),
-                            false,
-                            unchangedSegment);
-
-                    getLog().info("- WINNER: " + winner.toString());
-                } catch (InvalidSegmentException | InvalidVersionSpecificationException e) {
-                    throw new MojoExecutionException("Could not get version", e);
-                }
-                // getLog().info("Version: " + prop1.getName() + " - " + ret.get(prop1).getNewestVersion(VersionRange.createFromVersion("[0,9999]"), false));
-
-            }
-        }
-
+        getLog().info("Resolved judo version: " + judoVersion.toString());
     }
 }

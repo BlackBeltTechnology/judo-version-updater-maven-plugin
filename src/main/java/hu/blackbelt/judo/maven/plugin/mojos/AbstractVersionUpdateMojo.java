@@ -7,15 +7,24 @@ import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.MojoExecution;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.wagon.Wagon;
 import org.eclipse.aether.RepositorySystemSession;
+import org.eclipse.aether.artifact.Artifact;
+import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.repository.RemoteRepository;
+import org.eclipse.aether.resolution.ArtifactRequest;
+import org.eclipse.aether.resolution.ArtifactResolutionException;
+import org.eclipse.aether.resolution.ArtifactResult;
 
+import java.io.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public abstract class AbstractVersionUpdateMojo extends AbstractMojo {
 
@@ -139,5 +148,53 @@ public abstract class AbstractVersionUpdateMojo extends AbstractMojo {
                 .build();
 
     };
+
+    /**
+     * Get the artifact file from the given url.
+     * @param artifact
+     * @return
+     * @throws MojoExecutionException
+     */
+    public File getArtifact(Artifact artifact) throws MojoExecutionException {
+        ArtifactRequest req = new ArtifactRequest().setRepositories(this.repositories).setArtifact(artifact);
+        ArtifactResult resolutionResult;
+        try {
+            resolutionResult = aetherRepositorySystem.resolveArtifact(repoSession, req);
+
+        } catch (ArtifactResolutionException e) {
+            throw new MojoExecutionException("Artifact " + artifact.toString() + " could not be resolved.", e);
+        }
+
+        // The file should exists, but we never know.
+        File file = resolutionResult.getArtifact().getFile();
+        if (file == null || !file.exists()) {
+            log.warn("Artifact " + artifact.toString() + " has no attached file. Its content will not be copied in the target model directory.");
+        }
+        return file;
+    }
+
+    /**
+     * Get the inputsream of file in ZIP/JAR
+     * @param zipFile
+     * @param fileNameInJar
+     * @return
+     * @throws IOException
+     */
+    public InputStream getStreamFromArchive(File zipFile, String fileNameInJar) throws IOException, MojoExecutionException {
+        ZipInputStream zis = new ZipInputStream(new FileInputStream(zipFile));
+
+        ZipEntry zipEntry = zis.getNextEntry();
+        while (zipEntry != null){
+            if (!zipEntry.isDirectory()) {
+                String fileName = zipEntry.getName();
+                if (fileName.equals(fileNameInJar)) {
+                    // Test if file presented that case copy from source directory
+                    return zis;
+                }
+            }
+            zipEntry = zis.getNextEntry();
+        }
+        return null;
+    }
 
 }

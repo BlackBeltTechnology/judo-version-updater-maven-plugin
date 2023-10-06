@@ -1,0 +1,30 @@
+JUDO version updater maven plugin
+=================================
+
+This plugin is used to create and update JUDO projects. It collects and aggregates goals which is used to
+develop
+`JUDO` based projects.
+
+
+Plugin artifact:
+
+```
+<plugin>
+    <groupId>hu.blackbelt.judo</groupId>
+    <artifactId>judo-version-updater-maven-plugin</artifactId>
+    <version>LATEST</version>
+</plugin>    
+```
+
+To create a project:
+
+```
+mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
+```
+
+`-DgroupId` is the groupId of project.
+
+`-DmodelName` is the target model name.
+
+
+

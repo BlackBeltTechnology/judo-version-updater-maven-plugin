@@ -29,7 +29,7 @@ public abstract class AbstractVersionUpdateMojo extends AbstractMojo {
 
     private final org.apache.maven.repository.RepositorySystem repositorySystem;
     private final org.eclipse.aether.RepositorySystem aetherRepositorySystem;
-    private final BuildPluginManager pluginManager;
+    public final BuildPluginManager pluginManager;
     private final Map<String, Wagon> wagonMap;
 
     @Parameter(defaultValue = "${project}", readonly = true)

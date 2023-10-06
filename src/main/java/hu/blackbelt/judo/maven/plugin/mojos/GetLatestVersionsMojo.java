@@ -59,7 +59,7 @@ public class GetLatestVersionsMojo extends AbstractVersionUpdateMojo {
 
         getLog().info("Resolved judo version: " + judoVersion.toString());
 
-        pluginHelper.updateVersionsProperties(versionsGroupId, versionsArtifactId, judoVersion, versionsProperties);
+        pluginHelper.updateVersionsProperties(versionsGroupId, versionsArtifactId, judoVersion, versionsProperties, null);
     }
 
 }

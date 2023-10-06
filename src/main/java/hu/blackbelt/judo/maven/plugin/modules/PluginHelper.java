@@ -115,10 +115,26 @@ public class PluginHelper {
         return helper;
     }
 
-    public void updateVersionsProperties(String groupId, String artifactId, ArtifactVersion judoVersion, File versionsProperties) throws MojoExecutionException {
-        org.eclipse.aether.artifact.DefaultArtifact defaultArtifact = new org.eclipse.aether.artifact.DefaultArtifact(
-                groupId, artifactId, "jar", judoVersion.toString());
+    public Properties updateVersionsProperties(String groupId, String artifactId, ArtifactVersion judoVersion, File versionsProperties, Properties overridedProperties) throws MojoExecutionException {
+        Properties properties = readVersionsProperties(versionsProperties);
+        Properties merged = mergeWithArtifactProperties(properties, groupId, artifactId, judoVersion, versionsProperties);
+        if (overridedProperties != null) {
+            Enumeration enumeration = overridedProperties.keys();
+            while (enumeration.hasMoreElements()) {
+                String key = enumeration.nextElement().toString();
+                merged.put(key, overridedProperties.getProperty(key));
+            }
+        }
+        try {
+            merged.store(new FileOutputStream(versionsProperties), null);
+        } catch (IOException e) {
+            throw new MojoExecutionException("Could not store versions.properties: ", e);
+        }
 
+        return merged;
+    }
+
+    public Properties readVersionsProperties(File versionsProperties) throws MojoExecutionException {
         Properties originalProperties = new Properties();
         if (versionsProperties.exists()) {
             try {
@@ -127,7 +143,14 @@ public class PluginHelper {
                 throw new MojoExecutionException("Could not read: " + versionsProperties.getAbsolutePath(), e);
             }
         }
+        return originalProperties;
+    }
 
+    public Properties mergeWithArtifactProperties(Properties originalProperties, String groupId, String artifactId, ArtifactVersion judoVersion, File versionsProperties) throws MojoExecutionException {
+        org.eclipse.aether.artifact.DefaultArtifact defaultArtifact = new org.eclipse.aether.artifact.DefaultArtifact(
+                groupId, artifactId, "jar", judoVersion.toString());
+
+        Properties properties = new Properties(originalProperties);
         try {
             InputStream is = getStreamFromArchive(getArtifact(defaultArtifact), "versions.properties");
             Properties artifactVersionProperties = new Properties();
@@ -136,12 +159,12 @@ public class PluginHelper {
             Enumeration enumeration = artifactVersionProperties.keys();
             while (enumeration.hasMoreElements()) {
                 String key = enumeration.nextElement().toString();
-                originalProperties.put(key, artifactVersionProperties.getProperty(key));
+                properties.put(key, artifactVersionProperties.getProperty(key));
             }
-            originalProperties.store(new FileOutputStream(versionsProperties), null);
         } catch (IOException e) {
             throw new MojoExecutionException("Could not get versions.properties: ", e);
         }
+        return properties;
     }
 
     /**

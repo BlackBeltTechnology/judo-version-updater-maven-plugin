@@ -126,6 +126,7 @@ public class PluginHelper {
             }
         }
         try {
+            versionsProperties.getParentFile().mkdirs();
             merged.store(new FileOutputStream(versionsProperties), null);
         } catch (IOException e) {
             throw new MojoExecutionException("Could not store versions.properties: ", e);

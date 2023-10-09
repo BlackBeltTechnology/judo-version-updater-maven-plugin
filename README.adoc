@@ -22,9 +22,21 @@ To create a project:
 mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
 ```
 
-`-DgroupId` is the groupId of project.
+Mandatory parameters:
+---------------------
 
-`-DmodelName` is the target model name.
+`-DprojectGroupId=<groupId>` is the groupId of project.
+
+`-DmodelName=<modelName>` is the target model name.
 
 
+Optional parameters:
+--------------------
 
+`-DupdateChannel=<channel> The update channel is used from judo-versions. (or custom version artifact)
+
+`-Djudo-version-ignore=<v1[, v2, ...]>` versions to ignore. (as in standard maven versions plugin)
+
+`-Djudo-version-rules=<v1[, v2, ...]>` versions to ignore. (as in standard maven versions plugin)
+
+`-DserverId=<server-name>` Server id defined in `settings.xml` used to define authentication fro repository.

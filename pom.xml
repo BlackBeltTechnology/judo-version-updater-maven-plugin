@@ -5,7 +5,7 @@
     <artifactId>judo-version-updater-maven-plugin</artifactId>
     <packaging>maven-plugin</packaging>
     <name>judo-version-updater-maven-plugin</name>
-    <description>Judo Maven plugin. It can run to make Judo related maven tasks</description>
+    <description>Judo Maven plugin. It can be used to execute JUDO related maven tasks</description>
 
     <issueManagement>
         <url>https://github.com/${project-repositoryId}/issues</url>
@@ -40,8 +40,8 @@
     
     <properties>
         <revision>1.0.0-SNAPSHOT</revision>
-        <project-shortname>judo-meta-esm</project-shortname>
-        <project-repositoryId>BlackBeltTechnology/judo-meta-esm</project-repositoryId>
+        <project-shortname>judo-version-updater-maven-plugin</project-shortname>
+        <project-repositoryId>BlackBeltTechnology/judo-version-updater-maven-plugin</project-repositoryId>
         <osgi-default-import>
             org.osgi.framework;version="[1.8,2.0)",
             !lombok,
@@ -77,10 +77,6 @@
                         <goals>
                             <goal>descriptor</goal>
                         </goals>
-                        <!--
-                        <configuration>
-                            <goalPrefix>flutter</goalPrefix>
-                        </configuration> -->
                     </execution>
                     <execution>
                         <id>help-goal</id>
@@ -312,44 +308,6 @@
             <scope>provided</scope>
         </dependency>
 
-        <!--
-        <dependency>
-            <groupId>org.eclipse.emf</groupId>
-            <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
-            <version>2.12.0</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-core</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-emf</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-hutn</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>hu.blackbelt.epsilon</groupId>
-            <artifactId>epsilon-runtime-utils</artifactId>
-            <version>${epsilon-runtime-version}</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>hu.blackbelt.epsilon</groupId>
-            <artifactId>epsilon-runtime-execution</artifactId>
-            <version>${epsilon-runtime-version}</version>
-        </dependency>
-        -->
-        
         <!-- Maven plugin development -->
         <dependency>
             <groupId>org.apache.maven</groupId>
@@ -582,13 +540,6 @@
                                 <require>asciidoctor-diagram</require>
                             </requires>
                             <attributes>
-                                <!-- Example below shows how to specify in this pom instead of System's PATH, the location of dot command of Graphviz, required by PlantUML libraries -->
-                                <!-- Windows:
-                                    <graphvizdot>C:\Program Files (x86)\Graphviz2.38\bin\dot.exe</graphvizdot>
-                                -->
-                                <!-- *nix :
-                                    <graphvizdot>/usr/local/bin/dot</graphvizdot>
-                                -->
                             </attributes>
                         </configuration>
                         <executions>

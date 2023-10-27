@@ -129,7 +129,7 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
                                             + esmFullStackTemplateVersion)
                             ),
                             element(name("type"), "fullstack-project"),
-                            element(name("esm"), "${basedir}/model/Test.model"),
+                            element(name("esm"), "${basedir}/model/" + modelName + ".model"),
                             element(name("parameterDirectory"), "${basedir}"),
                             element(name("destination"), "${basedir}/application"),
                             element(name("templateParameters"),

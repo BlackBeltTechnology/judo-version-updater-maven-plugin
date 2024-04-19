@@ -16,10 +16,16 @@ Plugin artifact:
 </plugin>    
 ```
 
-To create a project:
+To create an esm project:
 
 ```
 mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
+```
+
+To create a jsl karaf project:
+
+```
+mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-jsl-karaf-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
 ```
 
 Mandatory parameters:
@@ -33,10 +39,22 @@ Mandatory parameters:
 Optional parameters:
 --------------------
 
-`-DupdateChannel=<channel> The update channel is used from judo-versions. (or custom version artifact)
+`-DupdateChannel=<channel>` The update channel is used from judo-versions. (or custom version artifact)
 
 `-Djudo-version-ignore=<v1[, v2, ...]>` versions to ignore. (as in standard maven versions plugin)
 
 `-Djudo-version-rules=<v1[, v2, ...]>` versions to ignore. (as in standard maven versions plugin)
 
 `-DserverId=<server-name>` Server id defined in `settings.xml` used to define authentication fro repository.
+
+==== esm project only :
+
+`-DjudoMetaEsmVersion=<version>` judo-meta-esm version will be used.
+
+`-DjudoEsmFullstackProjectTemplateVersion=<version>` judo-esm-fullstack-project-template version will be used.
+
+==== jsl karaf project only :
+
+`-DjudoMetaJslVersion=<version>` judo-meta-jsl version will be used.
+
+`-DjudoJslFullstackProjectTemplateVersion=<version>` judo-jsl-fullstack-karaf-project-template version will be used.

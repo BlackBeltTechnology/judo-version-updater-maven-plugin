@@ -25,7 +25,7 @@ mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-ju
 To create a jsl karaf project:
 
 ```
-mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-judo-jsl-karaf-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
+mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-jsl-judo-karaf-project -DmodelName=Test -DprojectGroupId=hu.blackbelt.test
 ```
 
 Mandatory parameters:

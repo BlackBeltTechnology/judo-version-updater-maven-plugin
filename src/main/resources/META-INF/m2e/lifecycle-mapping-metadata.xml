@@ -25,6 +25,8 @@
             <pluginExecutionFilter>
                 <goals>
                     <goal>update-judo-versions</goal>
+                    <goal>create-jsl-judo-karaf-project</goal>
+                    <goal>create-judo-project</goal>
                 </goals>
             </pluginExecutionFilter>
             <action>

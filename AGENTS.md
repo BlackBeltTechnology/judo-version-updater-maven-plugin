@@ -1,0 +1,145 @@
+# JUDO Version Updater Maven Plugin - Project Documentation
+
+## Project Overview
+
+**Repository:** BlackBeltTechnology/judo-version-updater-maven-plugin
+**License:** Eclipse Public License 2.0 (EPL-2.0)
+**Java Version:** 21
+**Build System:** Maven with Maven Wrapper (`./mvnw`), CI-friendly versioning via `flatten-maven-plugin`
+
+1. Provides a Maven plugin that resolves the latest JUDO platform versions from remote artifact repositories (`hu.blackbelt.judo:judo-versions`)
+2. Scaffolds new ESM (Enterprise Service Model) projects by orchestrating `judo-esm-generator-maven-plugin` via MojoExecutor
+3. Scaffolds new JSL (JUDO Scripting Language) Karaf projects by orchestrating `judo-jsl-generator-maven-plugin` via MojoExecutor
+4. Manages version properties files (`judo-version.properties`) by downloading, extracting, and merging properties from remote JUDO version artifacts
+5. Supports configurable update channels, version constraints (major/minor/incremental), and custom version rulesets from Nexus
+
+## Directory Structure
+
+```
+judo-version-updater-maven-plugin/
+├── pom.xml                          # Single-module Maven plugin POM
+├── mvnw / mvnw.cmd                  # Maven wrapper scripts
+├── src/
+│   └── main/
+│       ├── java/hu/blackbelt/judo/maven/plugin/
+│       │   ├── api/                 # Logging abstraction (Log interface, MavenLog adapter)
+│       │   ├── modules/             # Business logic (PluginHelper, version resolution)
+│       │   └── mojos/               # Maven Mojo implementations (plugin goals)
+│       └── resources/
+│           └── META-INF/m2e/        # Eclipse M2E lifecycle mapping
+├── .github/                         # CI workflow docs and issue templates
+├── .vscode/                         # VS Code settings
+├── .zed/                            # Zed editor settings
+└── openspec/                        # OpenSpec configuration and specs
+```
+
+## Core Modules
+
+This is a single-module project. The source code is organized into three packages:
+
+### API Layer
+
+| Class | Type | Purpose |
+|-------|------|---------|
+| `Log` | Interface | Logging abstraction with debug/info/warn/error levels |
+| `MavenLog` | Class | Adapter wrapping Maven's native logging system |
+
+### Business Logic Layer
+
+| Class | Type | Purpose |
+|-------|------|---------|
+| `PluginHelper` | Class (Lombok Builder) | Central utility for version resolution, artifact downloading, properties file I/O, and JAR extraction. Wraps Maven Versions Plugin API |
+| `GetLatestJudoVersionsArtifactVersion` | Class (Lombok Builder) | Queries `hu.blackbelt.judo:judo-versions` for the latest platform version with configurable update constraints |
+
+### Mojo Layer
+
+| Class | Goal | Purpose |
+|-------|------|---------|
+| `AbstractVersionUpdateMojo` | — (abstract) | Base class providing Maven component injection (RepositorySystem, Aether, BuildPluginManager, Wagon) and shared parameters |
+| `GetLatestVersionsMojo` | `update-judo-versions` | Fetches latest JUDO version and writes `judo-version.properties` |
+| `CreateEsmProjectMojo` | `create-judo-project` | Scaffolds an ESM project using `judo-esm-generator-maven-plugin` |
+| `CreateJslProjectMojo` | `create-jsl-judo-karaf-project` | Scaffolds a JSL Karaf project using `judo-jsl-generator-maven-plugin` |
+
+## Technology Stack
+
+### Core Technologies
+- **Maven Plugin API 3.1.0** — plugin development framework
+- **Maven Versions Plugin 2.16.0** — version resolution and comparison
+- **MojoExecutor 2.3.0** — programmatic execution of other Maven plugins
+- **Eclipse JGit 5.10.0** — Git operations
+- **Apache HttpClient 4.5.13** — HTTP communication
+- **Aether (Maven Resolver)** — artifact resolution from remote repositories
+- **Lombok 1.18.34** — builder pattern code generation
+- **org.json 20171018** — JSON processing
+
+### Build & Quality
+- **Maven 3.8+** with Maven Wrapper
+- **flatten-maven-plugin 1.3.0** — CI-friendly `${revision}` versioning
+- **maven-plugin-plugin 3.8.2** — Mojo descriptor generation
+
+## Build Commands
+
+```bash
+# Full build
+./mvnw clean install
+
+# Skip tests
+./mvnw clean install -DskipTests
+
+# Generate plugin descriptors only
+./mvnw process-classes
+
+# Build with specific version
+./mvnw clean install -Drevision=1.2.3
+```
+
+### Maven Profiles
+
+| Profile | Purpose |
+|---------|---------|
+| `sign-artifacts` | Signs build artifacts using `sign-maven-plugin` |
+| `release-judong` | Deploys to JUDO NG Nexus repository (`nexus.judo.technology`) |
+| `release-central` | Deploys to Maven Central via Sonatype OSSRH |
+| `generate-github-asciidoc-diagrams` | Generates diagram images from AsciiDoc sources |
+| `update-source-code-license` | Updates EPL-2.0 license headers in source files |
+
+## Key Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `pom.xml` | Single-module Maven plugin POM with CI-friendly `${revision}` versioning |
+| `src/main/resources/META-INF/m2e/lifecycle-mapping-metadata.xml` | Eclipse M2E integration — disables automatic goal execution in IDE |
+| `logback-test.xml` | Logging configuration for test execution |
+
+## Development Environment
+
+**Required:**
+- Java 21 JDK (Azul Zulu recommended)
+- Maven 3.8+ (or use included `./mvnw`)
+
+**IDE Setup:**
+- VS Code settings provided in `.vscode/settings.json` (auto-build disabled, format disabled)
+- Zed settings provided in `.zed/settings.json`
+
+## Git Workflow
+
+- **Main Branch:** `develop`
+- **Release Branch:** `master` (contains latest stable release)
+- **Versioning:** CI-friendly `${revision}` property (default `1.0.0-SNAPSHOT`)
+- **Branch naming:** `feature/JNG-NUMBER_summary`, `bugfix/JNG-NUMBER_summary`, `release/X.Y.Z`
+- **Commit rule:** Every commit must include a JIRA ticket number (e.g., `JNG-xxx`)
+- **CI/CD:** GitHub Actions workflows — see [CI Flow documentation](.github/CIFLOW.md)
+
+## Important Notes
+
+1. This plugin does not contain unit tests — validation happens through integration testing when creating actual JUDO projects
+2. The plugin resolves version rulesets from `https://nexus.judo.technology/repository/judo-versions/version-ruleset-{channel}.xml`
+3. The `CreateEsmProjectMojo` and `CreateJslProjectMojo` are structurally similar — they differ in which downstream generator plugin they invoke and which template artifacts they reference
+4. `PluginHelper` is the most complex class, combining version resolution, artifact downloading, properties merging, and archive extraction in a single builder-pattern utility
+5. External project templates (`judo-esm-fullstack-project-template-*` and `judo-jsl-fullstack-karaf-project-template-*`) are resolved from remote repositories at runtime — they are not bundled in this plugin
+
+## Related Documentation
+
+- [README](README.md) — plugin usage, parameters, and architecture diagrams
+- [Contributing Guide](CONTRIBUTING.md) — development setup and submission guidelines
+- [CI Flow](.github/CIFLOW.md) — branching strategy and GitHub Actions pipelines

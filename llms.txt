@@ -1,0 +1,47 @@
+# JUDO Version Updater Maven Plugin
+
+> A Maven plugin that resolves the latest JUDO platform versions from remote repositories and scaffolds new ESM and JSL projects by orchestrating downstream generator plugins.
+
+Key facts:
+- Java 21, Maven plugin (`maven-plugin` packaging)
+- Single-module project built with Maven Wrapper (`./mvnw`) and CI-friendly `${revision}` versioning
+- Three goals: `update-judo-versions`, `create-judo-project`, `create-jsl-judo-karaf-project`
+- Key dependencies: Maven Plugin API, Maven Versions Plugin, MojoExecutor, Eclipse JGit, Apache HttpClient, Aether
+- Resolves versions from `hu.blackbelt.judo:judo-versions` artifacts with configurable update channels
+- License: Eclipse Public License 2.0 (EPL-2.0)
+
+## Docs
+
+- [README.md](README.md): Plugin usage, parameters, architecture diagrams, and build instructions
+- [AGENTS.md](AGENTS.md): Developer guide with project structure, build commands, and coding conventions
+- [CONTRIBUTING.md](CONTRIBUTING.md): Development setup and contribution guidelines
+- [.github/CIFLOW.md](.github/CIFLOW.md): Branching strategy and GitHub Actions CI/CD pipelines
+
+## Source — API Layer
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/api/Log.java](src/main/java/hu/blackbelt/judo/maven/plugin/api/Log.java): Logging abstraction interface with debug/info/warn/error levels
+- [src/main/java/hu/blackbelt/judo/maven/plugin/api/MavenLog.java](src/main/java/hu/blackbelt/judo/maven/plugin/api/MavenLog.java): Adapter wrapping Maven's native logging system
+
+## Source — Business Logic
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/modules/PluginHelper.java](src/main/java/hu/blackbelt/judo/maven/plugin/modules/PluginHelper.java): Central utility for version resolution, artifact downloading, properties file I/O, and JAR extraction
+- [src/main/java/hu/blackbelt/judo/maven/plugin/modules/GetLatestJudoVersionsArtifactVersion.java](src/main/java/hu/blackbelt/judo/maven/plugin/modules/GetLatestJudoVersionsArtifactVersion.java): Queries judo-versions artifact for the latest platform version with configurable constraints
+
+## Source — Maven Mojos
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/AbstractVersionUpdateMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/AbstractVersionUpdateMojo.java): Abstract base class with Maven component injection and shared parameters
+- [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/GetLatestVersionsMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/GetLatestVersionsMojo.java): `update-judo-versions` goal — fetches latest JUDO version and writes judo-version.properties
+- [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateEsmProjectMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateEsmProjectMojo.java): `create-judo-project` goal — scaffolds an Enterprise Service Model project
+- [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateJslProjectMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateJslProjectMojo.java): `create-jsl-judo-karaf-project` goal — scaffolds a JUDO Scripting Language Karaf project
+
+## Used by
+
+- [judo-esm-fullstack-project-template](../../template/judo-esm-fullstack-project-template): Code generation archetype for fullstack JUDO applications from ESM
+- [judo-jsl-fullstack-karaf-project-template](../../template/judo-jsl-fullstack-karaf-project-template): Project template generator for fullstack Karaf-based JUDO applications
+
+## Optional
+
+- [pom.xml](pom.xml): Maven build configuration with CI-friendly versioning and deployment profiles
+- [src/main/resources/META-INF/m2e/lifecycle-mapping-metadata.xml](src/main/resources/META-INF/m2e/lifecycle-mapping-metadata.xml): Eclipse M2E lifecycle mapping configuration
+- [.github/ISSUE_TEMPLATE/1-bug.md](.github/ISSUE_TEMPLATE/1-bug.md): Bug report issue template
+- [.github/ISSUE_TEMPLATE/2-feature.md](.github/ISSUE_TEMPLATE/2-feature.md): Feature request issue template

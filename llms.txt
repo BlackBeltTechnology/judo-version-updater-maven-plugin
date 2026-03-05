@@ -36,8 +36,8 @@ Key facts:
 
 ## Used by
 
-- [judo-esm-fullstack-project-template](../../template/judo-esm-fullstack-project-template): template/judo-esm-fullstack-project-template
-- [judo-jsl-fullstack-karaf-project-template](../../template/judo-jsl-fullstack-karaf-project-template): template/judo-jsl-fullstack-karaf-project-template
+- [judo-esm-fullstack-project-template](../../template/judo-esm-fullstack-project-template): Code generation archetype for fullstack JUDO applications from ESM
+- [judo-jsl-fullstack-karaf-project-template](../../template/judo-jsl-fullstack-karaf-project-template): Project template generator for fullstack Karaf-based JUDO applications
 
 ## Optional
 

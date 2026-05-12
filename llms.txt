@@ -9,6 +9,7 @@ Key facts:
 - Key dependencies: Maven Plugin API, Maven Versions Plugin, MojoExecutor, Eclipse JGit, Apache HttpClient, Aether
 - Resolves versions from `hu.blackbelt.judo:judo-versions` artifacts with configurable update channels
 - License: Eclipse Public License 2.0 (EPL-2.0)
+- `-DmodelName` accepts any casing (kebab/snake/camel/Pascal/mixed). `ModelNameDerivation.of(modelName)` is the single source of truth that normalizes it into six derived forms: `modelNamePascal` (Java classes, XMI name), `modelNameCamel` (Java fields), `modelNameKebab` (Maven artifactId, Karaf feature id, Docker image), `modelNameSnake` and its alias `javaPackageName` (Java package fragments, OSGi symbolic name), and `modelDisplayName` (raw input, for human-facing strings). All six are written into `judo-version.properties` and passed as `<templateParameters>` to the downstream generator, so `create` and `generate` invocations see consistent values.
 
 ## Docs
 
@@ -32,6 +33,7 @@ Key facts:
 - [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/AbstractVersionUpdateMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/AbstractVersionUpdateMojo.java): Abstract base class with Maven component injection and shared parameters
 - [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/GetLatestVersionsMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/GetLatestVersionsMojo.java): `update-judo-versions` goal — fetches latest JUDO version and writes judo-version.properties
 - [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateEsmProjectMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateEsmProjectMojo.java): `create-judo-project` goal — scaffolds an Enterprise Service Model project
+- [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/ModelNameDerivation.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/ModelNameDerivation.java): Single source of truth for normalizing `-DmodelName` into the six derived forms (`pascal`, `camel`, `kebab`, `snake`, `javaPackageName`, `displayName`) used downstream. Tokenization is identifier-aware (acronyms, digit/letter splits, mixed separators)
 - [src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateJslProjectMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/CreateJslProjectMojo.java): `create-jsl-judo-karaf-project` goal — scaffolds a JUDO Scripting Language Karaf project
 
 ## Used by

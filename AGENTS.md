@@ -71,6 +71,28 @@ This is a single-module project. The source code is organized into three package
 | `GetLatestVersionsMojo` | `update-judo-versions` | Fetches latest JUDO version and writes `judo-version.properties` |
 | `CreateEsmProjectMojo` | `create-judo-project` | Scaffolds an ESM project using `judo-esm-generator-maven-plugin` |
 | `CreateJslProjectMojo` | `create-jsl-judo-karaf-project` | Scaffolds a JSL Karaf project using `judo-jsl-generator-maven-plugin` |
+| `ModelNameDerivation` | — (helper) | Single source of truth that normalizes the user-supplied `-DmodelName` (any casing) into the six derived forms (`pascal` / `camel` / `kebab` / `snake` / `javaPackageName` / `displayName`) used by the templates. Covered by `ModelNameDerivationTest` |
+
+### Extending the model-name derivation
+
+If you need yet another casing form (or a new identifier-shaped slot in the
+templates), follow this recipe instead of inlining a one-off transform:
+
+1. Add a new field to `ModelNameDerivation.Derived` (record) and compute it in
+   `ModelNameDerivation.of(...)`. Keep the tokenization in
+   `splitNameTokens(...)` — it must stay the single source of truth.
+2. Add a unit test in `ModelNameDerivationTest` covering kebab / snake / camel /
+   Pascal inputs and the casing-equivalence invariant.
+3. In `CreateEsmProjectMojo.execute()`, propagate the new form **both ways**:
+   - put it into `overridedProperties` (so it lands in `judo-version.properties`
+     and the `create` step picks it up via `propertiesFiles` precedence), and
+   - add an `element(name("..."), n.newForm())` line to the `<templateParameters>`
+     block of the `generate` invocation (so it is available at `*-application`
+     render time).
+4. Mirror the change in `CreateJslProjectMojo` if the slot exists for JSL too.
+
+Do **not** add casing transforms inline in the mojo or in templates — those
+places must only consume named template parameters.
 
 ## Technology Stack
 

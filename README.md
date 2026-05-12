@@ -67,6 +67,56 @@ mvn hu.blackbelt.judo:judo-version-updater-maven-plugin:1.0.0-SNAPSHOT:create-js
 | `-DjudoMetaEsmVersion=<version>` | Override the `judo-meta-esm` version |
 | `-DjudoEsmFullstackProjectTemplateVersion=<version>` | Override the `judo-esm-fullstack-project-template` version |
 
+## Supported `modelName` forms
+
+The `-DmodelName` value accepts any common identifier casing. It is parsed once
+by [`ModelNameDerivation`](src/main/java/hu/blackbelt/judo/maven/plugin/mojos/ModelNameDerivation.java)
+and normalized into six derived forms, each of which lands in a specific kind
+of slot in the generated project so that every emitted identifier is
+syntactically valid.
+
+### Accepted input casings
+
+All of these produce the **same** derived set:
+
+| Input form | Example |
+|---|---|
+| kebab-case | `my-multi-dash-model` |
+| snake_case | `my_multi_dash_model` |
+| camelCase  | `myMultiDashModel`   |
+| PascalCase | `MyMultiDashModel`   |
+| mixed separators | `My-Multi_Dash Model` |
+
+Tokenization is identifier-aware: acronyms are kept together (`HTTPServer` →
+`http`, `server`), digit/letter transitions split (`v2Model` → `v2`, `model`),
+and consecutive / leading / trailing separators are absorbed.
+
+### Derived forms and where they land
+
+For `-DmodelName=My-Multi-Dash-Model`:
+
+| Derived form | Value | Used in (slot examples) |
+|---|---|---|
+| `modelNamePascal` | `MyMultiDashModel` | Java class names · `.model` XMI `name` attribute · `.model` filename |
+| `modelNameCamel`  | `myMultiDashModel` | Java identifiers / fields |
+| `modelNameKebab`  | `my-multi-dash-model` | Maven `artifactId` · Karaf feature ids · Docker image names |
+| `modelNameSnake`  | `my_multi_dash_model` | (alias of `javaPackageName`) |
+| `javaPackageName` | `my_multi_dash_model` | Java package fragments · OSGi `Bundle-SymbolicName` · `apiPrefix` / `osgiPrefix` |
+| `modelDisplayName` | `My-Multi-Dash-Model` | Maven `<name>` · README headings · doc strings (preserves raw input) |
+
+All six are written into the generated `judo-version.properties`, and the full
+set is also passed as `<templateParameters>` to the `generate` step — so both
+the `*-root` template (rendered during `create`) and the `*-application`
+template (rendered during `generate`) see consistent values.
+
+### Rule of thumb
+
+- **Human-facing strings** keep the dashed/original form → use `model.name` or `modelDisplayName`.
+- **Maven artifactIds / feature ids / image names** → use `modelNameKebab`.
+- **Anything that ends up inside a Java package, class name, or OSGi symbolic name** → use `javaPackageName` (or `modelNamePascal` for class names).
+
+Prefer normalizing in the generator/template; never reject the input.
+
 ### JSL-Specific Parameters
 
 | Parameter | Description |

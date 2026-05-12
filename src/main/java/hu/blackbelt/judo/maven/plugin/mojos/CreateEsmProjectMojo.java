@@ -14,12 +14,8 @@ import org.apache.maven.wagon.Wagon;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
@@ -80,19 +76,11 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
 
         getLog().info("Resolved judo version: " + judoVersion.toString());
         // Parse the human-supplied modelName (which may be kebab/snake/camel/Pascal cased)
-        // into normalized forms for each downstream slot type.
-        List<String> tokens = splitNameTokens(modelName);
-        String modelNamePascal = tokens.stream().map(CreateEsmProjectMojo::firstUpper).collect(Collectors.joining());
-        String modelNameCamel = toCamel(tokens);
-        String modelNameKebab = tokens.stream().map(String::toLowerCase).collect(Collectors.joining("-"));
-        String modelNameSnake = tokens.stream().map(String::toLowerCase).collect(Collectors.joining("_"));
-        // javaPackageName is what gets dropped into Java package fragments / OSGi symbolic names
-        // (must not contain '-'). We use snake_case for readability.
-        String javaPackageName = modelNameSnake;
-        String modelDisplayName = modelName;
+        // into normalized forms for each downstream slot type. See ModelNameDerivation.
+        ModelNameDerivation.Derived n = ModelNameDerivation.of(modelName);
 
-        getLog().info("Derived model names: pascal=" + modelNamePascal + " camel=" + modelNameCamel
-                + " kebab=" + modelNameKebab + " snake=" + modelNameSnake);
+        getLog().info("Derived model names: pascal=" + n.pascal() + " camel=" + n.camel()
+                + " kebab=" + n.kebab() + " snake=" + n.snake());
 
         Properties overridedProperties = new Properties();
         if (judoMetaEsmVersion != null && !judoMetaEsmVersion.isBlank()) {
@@ -104,12 +92,12 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
         // Expose derived names through judo-version.properties so that both the `create`
         // and `generate` invocations of judo-esm-generator-maven-plugin pick them up
         // (via the propertiesFiles precedence). Keys are camelCased by EsmGenerator.generalizeName.
-        overridedProperties.put("modelNamePascal", modelNamePascal);
-        overridedProperties.put("modelNameCamel", modelNameCamel);
-        overridedProperties.put("modelNameKebab", modelNameKebab);
-        overridedProperties.put("modelNameSnake", modelNameSnake);
-        overridedProperties.put("javaPackageName", javaPackageName);
-        overridedProperties.put("modelDisplayName", modelDisplayName);
+        overridedProperties.put("modelNamePascal", n.pascal());
+        overridedProperties.put("modelNameCamel", n.camel());
+        overridedProperties.put("modelNameKebab", n.kebab());
+        overridedProperties.put("modelNameSnake", n.snake());
+        overridedProperties.put("javaPackageName", n.javaPackageName());
+        overridedProperties.put("modelDisplayName", n.displayName());
 
         Properties properties = pluginHelper.updateVersionsProperties(versionsGroupId, versionsArtifactId, judoVersion,
                 versionsProperties, overridedProperties);
@@ -128,7 +116,7 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
                     configuration(
                             // Use PascalCase as the canonical model name so the .model XMI
                             // `name` attribute is Java-identifier safe (no dashes/spaces).
-                            element(name("modelName"), modelNamePascal),
+                            element(name("modelName"), n.pascal()),
                             element(name("groupId"), projectGroupId),
                             element("uris",
                                     element("uri", "mvn:hu.blackbelt.judo.template:judo-esm-fullstack-project-template-common:"
@@ -159,24 +147,24 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
                                             + esmFullStackTemplateVersion)
                             ),
                             element(name("type"), "fullstack-project"),
-                            element(name("esm"), "${basedir}/model/" + modelNamePascal + ".model"),
+                            element(name("esm"), "${basedir}/model/" + n.pascal() + ".model"),
                             element(name("parameterDirectory"), "${basedir}"),
                             element(name("destination"), "${basedir}/application"),
                             element(name("templateParameters"),
-                                    element(name("createdModelName"), modelNamePascal),
-                                    element(name("modelName"), modelNamePascal),
-                                    element(name("modelNamePascal"), modelNamePascal),
-                                    element(name("modelNameCamel"), modelNameCamel),
-                                    element(name("modelNameKebab"), modelNameKebab),
-                                    element(name("modelNameSnake"), modelNameSnake),
-                                    element(name("javaPackageName"), javaPackageName),
-                                    element(name("modelDisplayName"), modelDisplayName),
+                                    element(name("createdModelName"), n.pascal()),
+                                    element(name("modelName"), n.pascal()),
+                                    element(name("modelNamePascal"), n.pascal()),
+                                    element(name("modelNameCamel"), n.camel()),
+                                    element(name("modelNameKebab"), n.kebab()),
+                                    element(name("modelNameSnake"), n.snake()),
+                                    element(name("javaPackageName"), n.javaPackageName()),
+                                    element(name("modelDisplayName"), n.displayName()),
                                     element(name("groupId"), projectGroupId),
                                     element(name("projectPostfix"), "-application"),
-                                    element(name("artifactId"), modelNameKebab),
+                                    element(name("artifactId"), n.kebab()),
                                     element(name("version"), "1.0.0-SNAPSHOT"),
                                     element(name("modelGroupId"), projectGroupId),
-                                    element(name("modelArtifactId"), modelNameKebab),
+                                    element(name("modelArtifactId"), n.kebab()),
                                     element(name("modelVersion"), "1.0.0-SNAPSHOT")
                             )
                     ),
@@ -189,43 +177,4 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
         }
     }
 
-    /**
-     * Splits a name written in any of kebab-case, snake_case, camelCase or PascalCase
-     * into its constituent lowercase tokens (e.g. "My-Multi-Dash-Model" or
-     * "myMultiDashModel" both yield ["my", "multi", "dash", "model"]).
-     */
-    static List<String> splitNameTokens(String input) {
-        List<String> tokens = new ArrayList<>();
-        if (input == null || input.isEmpty()) {
-            return tokens;
-        }
-        // First split on explicit separators.
-        String[] separated = input.split("[\\-_\\s.]+");
-        Pattern camelBoundary = Pattern.compile(
-                "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])");
-        for (String chunk : separated) {
-            if (chunk.isEmpty()) {
-                continue;
-            }
-            for (String piece : camelBoundary.split(chunk)) {
-                if (!piece.isEmpty()) {
-                    tokens.add(piece.toLowerCase());
-                }
-            }
-        }
-        return tokens;
-    }
-
-    static String firstUpper(String s) {
-        if (s == null || s.isEmpty()) return s;
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
-    }
-
-    static String toCamel(List<String> tokens) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < tokens.size(); i++) {
-            sb.append(i == 0 ? tokens.get(i) : firstUpper(tokens.get(i)));
-        }
-        return sb.toString();
-    }
 }

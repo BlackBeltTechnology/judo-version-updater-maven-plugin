@@ -1,6 +1,7 @@
 package hu.blackbelt.judo.maven.plugin.mojos;
 
 import hu.blackbelt.judo.maven.plugin.modules.GetLatestJudoVersionsArtifactVersion;
+import hu.blackbelt.judo.maven.plugin.util.ModelNameNormalizer;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -63,6 +64,12 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
 
     public void execute() throws MojoExecutionException, MojoFailureException {
         init();
+
+        // JNG-6395: canonicalize the user-supplied modelName to PascalCase once,
+        // at the entry point. All downstream slots (ESM file path, model.name,
+        // generator parameters, Maven artifactIds) derive from this single form.
+        modelName = ModelNameNormalizer.toPascalCase(modelName);
+        getLog().info("Canonical model name: " + modelName);
 
         ArtifactVersion judoVersion = GetLatestJudoVersionsArtifactVersion.builder()
                     .log(log)
@@ -136,6 +143,14 @@ public class CreateEsmProjectMojo extends AbstractVersionUpdateMojo {
                                     element(name("createdModelName"), modelName),
                                     element(name("groupId"), projectGroupId),
                                     element(name("projectPostfix"), "-application"),
+                                    // JNG-6395: artifactId/modelArtifactId are accepted by the
+                                    // generator plugin but the fullstack-project templates derive
+                                    // their actual Maven coordinates from {{ lowerCase model.name }}.
+                                    // Since modelName is now canonicalized to PascalCase upstream,
+                                    // {{ lowerCase model.name }} yields a consistent lowercase form
+                                    // (e.g. "newtestmodel") across all input casings. Passing
+                                    // modelName.toLowerCase() here keeps the parameter sensible if
+                                    // a downstream template ever starts consuming it.
                                     element(name("artifactId"), modelName.toLowerCase()),
                                     element(name("version"), "1.0.0-SNAPSHOT"),
                                     element(name("modelGroupId"), projectGroupId),

@@ -164,6 +164,21 @@ The single difference is a 12-second timestamp comment in `judo-version.properti
 
 **Conclusion:** Phase 1–2 implementation correct; acceptance criteria met; safe to proceed to Phase 5.
 
+#### E2E re-run 2026-05-18 — results (added whitespace casing)
+
+Run location: `/home/balazs/judo-models-test/projects/jng-6395-verify/`.
+
+| Input | Sub-dir | Scaffold | `./judo.sh generate` | `./judo.sh build` | `./judo.sh start` (`:8181` HTTP 200) | `./judo.sh stop` |
+|------:|---------|----------|----------------------|-------------------|------|------|
+| `New_test_model` | `run-A_snake` | ✅ | ✅ (5s) | ✅ (52s) | ✅ | ✅ |
+| `new-test-model` | `run-B_kebab` | ✅ (byte-id vs A) | (skipped) | (skipped) | (skipped) | — |
+| `newTestModel`   | `run-C_camel` | ✅ (byte-id vs A) | (skipped) | (skipped) | (skipped) | — |
+| `new test model` | `run-D_space` | ✅ (byte-id vs A) | ✅ (4s) | ✅ (24s) | ✅ | ✅ |
+
+`diff -rq run-A_snake run-{B,C,D}` produces a single line difference each — the timestamp comment in `judo-version.properties`. All other bytes are identical. A and D both built and started cleanly with `:8181` returning HTTP 200.
+
+The whitespace casing (D) was added in this re-run to confirm the normalizer's `\s` separator handling — the result is byte-identical to the snake_case canonical scaffold.
+
 ## Phase 5 — Archive
 
 ### Task 5.1 — Archive change folder

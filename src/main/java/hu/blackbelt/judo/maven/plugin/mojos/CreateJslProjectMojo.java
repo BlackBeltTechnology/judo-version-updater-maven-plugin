@@ -1,6 +1,7 @@
 package hu.blackbelt.judo.maven.plugin.mojos;
 
 import hu.blackbelt.judo.maven.plugin.modules.GetLatestJudoVersionsArtifactVersion;
+import hu.blackbelt.judo.maven.plugin.util.ModelNameNormalizer;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.plugin.BuildPluginManager;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -63,6 +64,11 @@ public class CreateJslProjectMojo extends AbstractVersionUpdateMojo {
 
     public void execute() throws MojoExecutionException, MojoFailureException {
         init();
+
+        // JNG-6395: canonicalize the user-supplied modelName to PascalCase once,
+        // at the entry point. All downstream slots derive from this single form.
+        modelName = ModelNameNormalizer.toPascalCase(modelName);
+        getLog().info("Canonical model name: " + modelName);
 
         ArtifactVersion judoVersion = GetLatestJudoVersionsArtifactVersion.builder()
                     .log(log)
@@ -140,6 +146,9 @@ public class CreateJslProjectMojo extends AbstractVersionUpdateMojo {
                             element(name("templateParameters"),
                                     element(name("groupId"), projectGroupId),
                                     element(name("projectPostfix"), "-application"),
+                                    // JNG-6395: see CreateEsmProjectMojo for rationale.
+                                    // modelName is already canonicalized PascalCase; .toLowerCase()
+                                    // yields a stable jammed-lowercase form across input casings.
                                     element(name("artifactId"), modelName.toLowerCase()),
                                     element(name("version"), "1.0.0-SNAPSHOT")
                             )

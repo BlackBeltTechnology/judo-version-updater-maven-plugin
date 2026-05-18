@@ -72,6 +72,21 @@ This is a single-module project. The source code is organized into three package
 | `CreateEsmProjectMojo` | `create-judo-project` | Scaffolds an ESM project using `judo-esm-generator-maven-plugin` |
 | `CreateJslProjectMojo` | `create-jsl-judo-karaf-project` | Scaffolds a JSL Karaf project using `judo-jsl-generator-maven-plugin` |
 
+### Model name canonicalization (JNG-6395)
+
+Both `CreateEsmProjectMojo` and `CreateJslProjectMojo` canonicalize the user-supplied `-DmodelName=...` value at the very top of `execute()`, via `hu.blackbelt.judo.maven.plugin.util.ModelNameNormalizer`. Every downstream slot derives from this single canonical form:
+
+| Slot | Source in Mojo | Example for `-DmodelName=New_test_model` |
+|------|----------------|------------------------------------------|
+| ESM file path, `model.name`, `modelName` / `createdModelName` parameters | `ModelNameNormalizer.toPascalCase(modelName)` (called once at top of `execute()`) | `NewTestModel` |
+| Maven `artifactId`, `modelArtifactId` parameters | `modelName.toLowerCase()` on the already-canonical PascalCase form | `newtestmodel` |
+
+The normalizer accepts **any** input casing or separator — PascalCase, camelCase, `snake_case`, `kebab-case`, `ALL_CAPS`, mixed, dots, slashes, colons, hashes, whitespace. All legal inputs for the same concept produce byte-identical output. `-` is silently consumed during tokenization, **never rejected** (this is intentional — JUDO's ESM parser forbids `-` in `model.name`, so we strip it at the entry point before it reaches the parser).
+
+`ModelNameNormalizer.toArtifactId(...)` exists in the API and is fully tested but **is not used at any call site in this Mojo today**. The fullstack-project templates derive their Maven coordinates from `{{ lowerCase model.name }}` rather than the `artifactId` parameter we pass, so calling `toArtifactId` here would have no effect on generated output. The helper is preserved for the day a template sweep is done to make artifactIds hyphenated (`new-test-model`); at that point both call sites in this Mojo should switch to `ModelNameNormalizer.toArtifactId(modelName)`.
+
+See `openspec/changes/archive/<DATE>-pascalcase-model-name-standardization/` for the full spec + acceptance criteria. The matching no-op cross-repo note lives in `judo-esm-fullstack-project-template/openspec/changes/`.
+
 ## Technology Stack
 
 ### Core Technologies

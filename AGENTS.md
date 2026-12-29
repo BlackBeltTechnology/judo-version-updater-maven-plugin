@@ -81,7 +81,7 @@ This is a single-module project. The source code is organized into three package
 - **Eclipse JGit 5.10.0** — Git operations
 - **Apache HttpClient 4.5.13** — HTTP communication
 - **Aether (Maven Resolver)** — artifact resolution from remote repositories
-- **Lombok 1.18.34** — builder pattern code generation
+- **Lombok 1.18.48** — builder pattern code generation
 - **org.json 20171018** — JSON processing
 
 ### Build & Quality

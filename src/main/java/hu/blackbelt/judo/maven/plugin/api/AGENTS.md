@@ -1,6 +1,6 @@
 # AGENTS.md — `src/main/java/hu/blackbelt/judo/maven/plugin/api`
 
-Logging abstraction used by the version updater, so the helpers do not depend on Maven's logger directly.
+Logging interface of the version updater and its adapter over Maven's logger. `PluginHelper` also takes Maven's logger (`mavenLog`) directly.
 
 | File | Purpose |
 | --- | --- |
